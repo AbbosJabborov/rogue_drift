@@ -22,6 +22,10 @@ namespace SmashyDawn
         public int reviveBaseCost = 500;
         public float comboWindow = 2.5f;
 
+        [Header("Day / night")]
+        public float dayLength = 400f;
+        [Range(0f, 1f)] public float startPhase = 0.75f;
+
         [Header("Scene refs")]
         public Material litMaterial;
         public Material litEmissiveMaterial;
@@ -74,7 +78,7 @@ namespace SmashyDawn
         {
             Player = PlayerCar.Spawn(playerStart);
             if (vcam) vcam.Follow = Player.lookAhead;
-            UpdateAtmosphere(0f);
+            UpdateAtmosphere();
         }
 
         void Update()
@@ -86,7 +90,7 @@ namespace SmashyDawn
                 if (RunTime >= dawnTime) Win();
             }
             if (slowmo > 0f) slowmo -= Time.unscaledDeltaTime;
-            UpdateAtmosphere(RunTime / dawnTime);
+            UpdateAtmosphere();
             ApplyTimeScale();
         }
 
@@ -97,19 +101,33 @@ namespace SmashyDawn
             Time.fixedDeltaTime = 0.02f * Mathf.Max(ts, 0.1f);
         }
 
-        void UpdateAtmosphere(float t)
+        // Day/night cycle. Phase 0 = midnight, 0.25 = sunrise, 0.5 = noon, 0.75 = sunset.
+        // Defaults: a 400s day starting at sunset, so a 10:00 run goes dusk, night, dawn, day, dusk, night
+        // and ends exactly at the final dawn.
+        public float Phase => Mathf.Repeat(startPhase + RunTime / dayLength, 1f);
+        public float Daylight { get; private set; }
+
+        void UpdateAtmosphere()
         {
-            float k = Mathf.Pow(Mathf.Clamp01(t), 1.8f);
-            var sky = Color.Lerp(Palette.NightSky, Palette.DawnSky, k);
+            float h = Mathf.Sin((Phase - 0.25f) * Mathf.PI * 2f);   // sun height, -1..1
+            float day = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.12f, 0.3f, h));
+            float twilight = Mathf.Clamp01(1f - Mathf.Abs(h) / 0.3f);
+            Daylight = day;
+
+            var sky = Color.Lerp(Color.Lerp(Palette.NightSky, Palette.DaySky, day), Palette.DawnSky, twilight * 0.75f);
             if (cam) cam.backgroundColor = sky;
             RenderSettings.fogColor = sky;
-            RenderSettings.ambientLight = Color.Lerp(Palette.NightAmbient, Palette.DawnAmbient, k);
+            RenderSettings.ambientLight = Color.Lerp(Color.Lerp(Palette.NightAmbient, Palette.DayAmbient, day), Palette.DawnAmbient, twilight * 0.5f);
             if (sun)
             {
-                sun.color = Color.Lerp(Palette.NightSun, Palette.DawnSun, k);
-                sun.intensity = Mathf.Lerp(0.8f, 1.4f, k);
-                sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(55f, 22f, k), Mathf.Lerp(-30f, 70f, k), 0f);
+                sun.color = Color.Lerp(Color.Lerp(Palette.NightSun, Palette.DaySun, day), Palette.DawnSun, twilight * 0.8f);
+                sun.intensity = Mathf.Lerp(0.7f, 1.5f, day);
+                var moon = Quaternion.Euler(55f, -30f, 0f);
+                var sunRot = Quaternion.Euler(Mathf.Lerp(12f, 75f, Mathf.Clamp01(h)), Phase * 360f - 90f, 0f);
+                sun.transform.rotation = Quaternion.Slerp(moon, sunRot, day);
             }
+            if (Player) Player.SetHeadlights(1f - day);
+            if (WorldGen.I) WorldGen.I.SetNight(1f - day);
         }
 
         public void StartRun()

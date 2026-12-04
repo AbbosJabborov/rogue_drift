@@ -46,6 +46,9 @@ namespace SmashyDawn
         public static readonly Color DawnSky = H("#F59B5A");
         public static readonly Color DawnAmbient = H("#B98A78");
         public static readonly Color DawnSun = H("#FFC48A");
+        public static readonly Color DaySky = H("#8EC9F0");
+        public static readonly Color DayAmbient = H("#A3B2CC");
+        public static readonly Color DaySun = H("#FFF2DC");
         public static readonly Color LampLight = H("#FFB65C");
 
         public static readonly Color UiText = H("#F2F4F8");

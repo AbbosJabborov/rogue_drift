@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace SmashyDawn
 {
-    // The player's car: drives itself, one-thumb floating stick (or WASD/arrows) picks the heading.
+    // The player's car: always drives forward. Hold the left or right half of the screen (or A/D, arrows) to turn.
     public class PlayerCar : MonoBehaviour
     {
         public CarBody body;
@@ -20,15 +20,19 @@ namespace SmashyDawn
         public Transform lookAhead;
         public readonly Dictionary<string, int> upgrades = new();
 
-        // Floating stick state, read by the HUD.
-        public bool StickActive { get; private set; }
-        public Vector2 StickOrigin { get; private set; }
-        public Vector2 StickPos { get; private set; }
-        public float StickRadius => Screen.height * 0.07f;
+        [Header("Steering feel")]
+        public float steerRise = 7f;   // how fast steering ramps in (per second)
+        public float steerFall = 10f;  // how fast it recentres
+        public float leanDegrees = 7f;
+
+        // Input state, read by the HUD.
+        public bool HoldLeft { get; private set; }
+        public bool HoldRight { get; private set; }
+        public float Steer { get; private set; }
 
         public bool Dead { get; private set; }
         float invuln;
-        Vector3 heading = Vector3.forward;
+        float steerInput;
         float oilT, hornT, mineT;
         Transform visual;
         Light headlight;
@@ -44,7 +48,7 @@ namespace SmashyDawn
             var body = go.AddComponent<CarBody>();
             var size = CarVisual.Build(go.transform, CarKind.Player);
             body.Setup(1.4f, size);
-            body.maxSpeed = 22f; body.accel = 34f; body.turnRate = 230f; body.grip = 4.2f;
+            body.maxSpeed = 22f; body.accel = 34f; body.turnRate = 165f; body.grip = 4.2f;
             var p = go.AddComponent<PlayerCar>();
             p.body = body;
             p.visual = go.transform.Find("Visual");
@@ -82,38 +86,38 @@ namespace SmashyDawn
 
         void ReadInput()
         {
-            bool pressed = false; Vector2 pos = default;
+            bool left = false, right = false;
+            float half = Screen.width * 0.5f;
             var ts = Touchscreen.current;
-            if (ts != null && ts.primaryTouch.press.isPressed) { pressed = true; pos = ts.primaryTouch.position.ReadValue(); }
-            else if (Mouse.current != null && Mouse.current.leftButton.isPressed) { pressed = true; pos = Mouse.current.position.ReadValue(); }
-
-            if (pressed)
+            if (ts != null)
+                foreach (var t in ts.touches)
+                {
+                    if (!t.press.isPressed) continue;
+                    if (t.position.ReadValue().x < half) left = true; else right = true;
+                }
+            if (Mouse.current != null && Mouse.current.leftButton.isPressed)
             {
-                if (!StickActive) { StickActive = true; StickOrigin = pos; }
-                var d = pos - StickOrigin;
-                float max = StickRadius;
-                if (d.magnitude > max) { StickOrigin = pos - d.normalized * max; d = pos - StickOrigin; }
-                StickPos = pos;
-                if (d.magnitude > max * 0.15f) heading = new Vector3(d.x, 0f, d.y).normalized;
+                if (Mouse.current.position.ReadValue().x < half) left = true; else right = true;
             }
-            else StickActive = false;
-
             var kb = Keyboard.current;
             if (kb != null)
             {
-                Vector2 k = Vector2.zero;
-                if (kb.wKey.isPressed || kb.upArrowKey.isPressed) k.y += 1;
-                if (kb.sKey.isPressed || kb.downArrowKey.isPressed) k.y -= 1;
-                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) k.x += 1;
-                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) k.x -= 1;
-                if (k != Vector2.zero) heading = new Vector3(k.x, 0f, k.y).normalized;
+                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) left = true;
+                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) right = true;
             }
+            HoldLeft = left; HoldRight = right;
+            steerInput = (right ? 1f : 0f) - (left ? 1f : 0f);
+
+            float rate = steerInput == 0f ? steerFall : steerRise;
+            Steer = Mathf.MoveTowards(Steer, steerInput, rate * Time.deltaTime);
+            if (visual && !Dead)
+                visual.localRotation = Quaternion.Euler(0f, Steer * 4f, -Steer * leanDegrees * Mathf.Clamp01(body.Speed / 15f));
         }
 
         void FixedUpdate()
         {
             bool live = GameManager.I.State == RunState.Running && !Dead;
-            body.Drive(live ? heading : Vector3.zero, live ? 1f : 0f);
+            body.DriveSteer(live ? Steer : 0f, live ? 1f : 0f);
         }
 
         void OnCollisionEnter(Collision c)
@@ -159,6 +163,13 @@ namespace SmashyDawn
             foreach (var (r, m) in liveMats) r.sharedMaterial = m;
             headlight.enabled = true;
             Blast.Do(transform.position, 14f, 0, false, 30f);
+        }
+
+        public void SetHeadlights(float night)
+        {
+            if (!headlight || Dead) return;
+            headlight.intensity = 60f * night;
+            headlight.enabled = night > 0.05f;
         }
 
         public void Heal(float amount) => hp = Mathf.Min(maxHp, hp + amount);

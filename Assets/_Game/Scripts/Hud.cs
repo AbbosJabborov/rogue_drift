@@ -19,7 +19,7 @@ namespace SmashyDawn
         readonly List<(Button btn, Text title, Text desc, Text tag)> cards = new();
         Text endTitle, endStats, reviveLabel;
         Button reviveBtn;
-        RectTransform stickBase, stickKnob;
+        Image leftPad, rightPad;
         readonly List<RectTransform> arrows = new();
         float comboFlash;
 
@@ -63,9 +63,16 @@ namespace SmashyDawn
                 a.gameObject.SetActive(false);
                 arrows.Add(a.rectTransform);
             }
-            stickBase = Img(root, circle, new Color(1, 1, 1, 0.12f), new Vector2(240, 240)).rectTransform;
-            stickKnob = Img(root, circle, new Color(1, 1, 1, 0.45f), new Vector2(100, 100)).rectTransform;
-            stickBase.GetComponent<Image>().raycastTarget = stickKnob.GetComponent<Image>().raycastTarget = false;
+            // left / right touch-zone hints, bottom corners
+            leftPad = Img(root, arrowSprite, Color.white, new Vector2(110, 110));
+            leftPad.rectTransform.anchorMin = leftPad.rectTransform.anchorMax = new Vector2(0f, 0f);
+            leftPad.rectTransform.anchoredPosition = new Vector2(140, 170);
+            leftPad.rectTransform.localRotation = Quaternion.Euler(0, 0, 90);
+            rightPad = Img(root, arrowSprite, Color.white, new Vector2(110, 110));
+            rightPad.rectTransform.anchorMin = rightPad.rectTransform.anchorMax = new Vector2(1f, 0f);
+            rightPad.rectTransform.anchoredPosition = new Vector2(-140, 170);
+            rightPad.rectTransform.localRotation = Quaternion.Euler(0, 0, -90);
+            leftPad.raycastTarget = rightPad.raycastTarget = false;
 
             // top-left: HP + XP
             var tl = Box(root, new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -50), new Vector2(480, 120), Color.clear);
@@ -92,7 +99,7 @@ namespace SmashyDawn
             var t1 = Label(startPanel.transform, "SMASHY DAWN", 110, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(1000, 160));
             Anchor(t1.rectTransform, new Vector2(0.5f, 0.62f), Vector2.zero);
             t1.color = Palette.Player;
-            var t2 = Label(startPanel.transform, "Drag anywhere to steer.\nMake them crash into each other.\nSurvive until dawn.", 40,
+            var t2 = Label(startPanel.transform, "Your car never stops.\nHold LEFT or RIGHT side of the screen to turn.\nMake them crash into each other. Survive until dawn.", 40,
                 TextAnchor.MiddleCenter, Vector2.zero, new Vector2(1000, 220));
             Anchor(t2.rectTransform, new Vector2(0.5f, 0.47f), Vector2.zero);
             var t3 = Label(startPanel.transform, "TAP TO DRIVE", 48, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(1000, 80));
@@ -101,7 +108,7 @@ namespace SmashyDawn
             var t4 = Label(startPanel.transform, "", 30, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(1000, 50));
             Anchor(t4.rectTransform, new Vector2(0.5f, 0.22f), Vector2.zero);
             t4.color = Palette.UiDim;
-            t4.text = "Bank: $" + GameManager.I.Bank + "   ·   WASD / arrows on desktop";
+            t4.text = "Bank: $" + GameManager.I.Bank + "   ·   A / D or arrow keys on desktop";
 
             // level up
             levelPanel = Panel(root, Palette.UiPanel).gameObject;
@@ -203,16 +210,13 @@ namespace SmashyDawn
             }
             else comboText.text = "";
 
-            bool stick = p.StickActive && gm.State == RunState.Running;
-            stickBase.gameObject.SetActive(stick);
-            stickKnob.gameObject.SetActive(stick);
-            if (stick)
-            {
-                float s = root.rect.height / Screen.height;
-                stickBase.anchoredPosition = p.StickOrigin * s;
-                stickKnob.anchoredPosition = p.StickPos * s;
-                stickBase.sizeDelta = Vector2.one * p.StickRadius * 2f * s;
-            }
+            bool live = gm.State == RunState.Running;
+            leftPad.gameObject.SetActive(live);
+            rightPad.gameObject.SetActive(live);
+            leftPad.color = new Color(1, 1, 1, p.HoldLeft ? 0.6f : 0.12f);
+            rightPad.color = new Color(1, 1, 1, p.HoldRight ? 0.6f : 0.12f);
+            leftPad.rectTransform.localScale = Vector3.one * (p.HoldLeft ? 1.15f : 1f);
+            rightPad.rectTransform.localScale = Vector3.one * (p.HoldRight ? 1.15f : 1f);
             UpdateArrows(gm);
         }
 
@@ -231,7 +235,7 @@ namespace SmashyDawn
                 for (int i = 0; i < list.Count && used < arrows.Count; i++)
                 {
                     var e = list[i];
-                    if ((e.transform.position - playerPos).sqrMagnitude > 70f * 70f) continue;
+                    if ((e.transform.position - playerPos).sqrMagnitude > 110f * 110f) continue;
                     Vector3 sp = cam.WorldToScreenPoint(e.transform.position);
                     if (sp.z > 0 && sp.x > 0 && sp.x < size.x && sp.y > 0 && sp.y < size.y) continue;
                     Vector2 d = (Vector2)sp - c;
@@ -254,7 +258,7 @@ namespace SmashyDawn
             if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) return true;
             var kb = Keyboard.current;
             return kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame ||
-                                  kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame);
+                                  kb.aKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame);
         }
 
         static string Clock(float s)

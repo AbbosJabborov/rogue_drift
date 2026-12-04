@@ -81,7 +81,7 @@ namespace SmashyDawn
             Destroy(gameObject);
         }
 
-        public static void Spawn(Vector3 pos)
+        public static GameObject Spawn(Vector3 pos)
         {
             var go = new GameObject("Barrel");
             go.transform.position = pos;
@@ -91,6 +91,7 @@ namespace SmashyDawn
             Prims.Part(go.transform, Prims.Cylinder, new Vector3(0, 0.95f, 0), new Vector3(1.34f, 0.08f, 1.34f), Palette.BarrelBand);
             Prims.Part(go.transform, Prims.Cylinder, new Vector3(0, 0.45f, 0), new Vector3(1.34f, 0.08f, 1.34f), Palette.BarrelBand);
             go.AddComponent<Barrel>();
+            return go;
         }
     }
 

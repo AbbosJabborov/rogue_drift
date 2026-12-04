@@ -51,18 +51,30 @@ namespace SmashyDawn
         // Call from FixedUpdate. desiredDir is a world direction on the XZ plane (zero = keep heading).
         public void Drive(Vector3 desiredDir, float throttle)
         {
+            float yaw = 0f;
+            if (desiredDir.sqrMagnitude > 0.01f)
+            {
+                float ang = Vector3.SignedAngle(transform.forward, desiredDir, Vector3.up);
+                yaw = Mathf.Clamp(ang / 25f, -1f, 1f) * turnRate * Mathf.Deg2Rad;
+            }
+            Move(yaw, throttle);
+        }
+
+        // Car-relative steering: -1 = full left, 1 = full right. Turning gets a little tighter at low speed.
+        public void DriveSteer(float steer, float throttle)
+        {
+            float speedK = Mathf.Lerp(1.25f, 1f, Mathf.Clamp01(Speed / (maxSpeed * speedMul)));
+            Move(steer * turnRate * speedK * Mathf.Deg2Rad, throttle);
+        }
+
+        void Move(float yaw, float throttle)
+        {
             float dt = Time.fixedDeltaTime;
             if (stun > 0f) stun -= dt;
             float ctl = stun > 0f ? 0.12f : 1f;
 
             Vector3 fwd = transform.forward;
             var av = rb.angularVelocity;
-            float yaw = 0f;
-            if (desiredDir.sqrMagnitude > 0.01f)
-            {
-                float ang = Vector3.SignedAngle(fwd, desiredDir, Vector3.up);
-                yaw = Mathf.Clamp(ang / 25f, -1f, 1f) * turnRate * Mathf.Deg2Rad;
-            }
             av.y = Mathf.Lerp(av.y, yaw, Mathf.Clamp01(ctl * 12f * dt));
             rb.angularVelocity = new Vector3(0f, av.y, 0f);
 

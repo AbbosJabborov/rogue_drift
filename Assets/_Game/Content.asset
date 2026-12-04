@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1a94a546521f41cb9ddceaff0ac5188, type: 3}
+  m_Name: Content
+  m_EditorClassIdentifier: Assembly-CSharp::SmashyDawn.GameContent
+  player: {fileID: 8877464500844733114, guid: b89c31bca396e4402a3f713f2da678d2, type: 3}
+  chaser: {fileID: 8665565430704525235, guid: ba6145099b96d4dd1b1306726e2c2528, type: 3}
+  van: {fileID: 4401195859090435525, guid: f7b8ecabc03e547c398812f01dc5146a, type: 3}
+  interceptor: {fileID: 2813217061414618973, guid: 1a84cdd587e224f0a86f4b5b1f68608d, type: 3}
+  scrap: {fileID: 5360698404910377314, guid: 43025088d14864808bb208045a26474d, type: 3}
+  mine: {fileID: 4582095163375075837, guid: f8b3025a3fbe1464c864b6e8fa7a6764, type: 3}
+  oilSlick: {fileID: 3687620220810486589, guid: 0a35a674639c340fb98cd480f35a5bdf, type: 3}
+  sparks: {fileID: 9047468086147430311, guid: 64351daf42e834aa297ca34b6ffe2c48, type: 3}
+  debris: {fileID: 6721147072774480270, guid: 622477f12e8394de593abafbf0bf8894, type: 3}
+  flash: {fileID: 7619275930706374950, guid: 7955bceaa263c4f97984de2ba28c067f, type: 3}
+  smoke: {fileID: 5930438995903119515, guid: 6d5997c8b5e2649b78341f66c5569618, type: 3}
+  ring: {fileID: 2316499671679551345, guid: 155cb7145d3694f37b5d221c67ba4ca4, type: 3}
+  wreckMaterial: {fileID: 2100000, guid: f9c68e9e7c2854d4e8259ea0a0eb67de, type: 2}
+  startChunk: {fileID: 1844142127148936685, guid: cd585e300d7b84978ab48cfb1caced4c, type: 3}
+  chunks:
+  - prefab: {fileID: 3424587459898858416, guid: daa41d79e842e4f02ac984df6bf25805, type: 3}
+    weight: 1
+  - prefab: {fileID: 5160962055475397282, guid: 921383099361b48de90b13c86d02c4ac, type: 3}
+    weight: 1
+  - prefab: {fileID: 5431593781190805527, guid: cf5d236766d994d8ca5a7be3e0b49f5b, type: 3}
+    weight: 1
+  - prefab: {fileID: 3934645809573549966, guid: 77cb3c10b7f72401ea5dac83f3c647e5, type: 3}
+    weight: 1
+  - prefab: {fileID: 6177764146483818382, guid: f502a5c4afd174572a504702a4ab74bd, type: 3}
+    weight: 0.8
+  - prefab: {fileID: 2524913469672496964, guid: 38465a973e27d476d8b5c1e23d221494, type: 3}
+    weight: 0.8
+  - prefab: {fileID: 2229171421240355609, guid: 307180185c5374c7b871291365fe36ad, type: 3}
+    weight: 0.7
+  - prefab: {fileID: 1629907663350944009, guid: ab426ada6cc18448fa895c5e33138bc3, type: 3}
+    weight: 0.7
+  - prefab: {fileID: 7682528836634785998, guid: c78e922806eb84ceab28ddb2eada8cfa, type: 3}
+    weight: 0.8
+  - prefab: {fileID: 6049052499000812298, guid: e85f8f73bb9d9483abc2a1a686dee590, type: 3}
+    weight: 0.8

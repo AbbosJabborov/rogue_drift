@@ -36,8 +36,8 @@ namespace SmashyDawn
                 apply = p => p.magnetRadius *= 1.35f },
             new() { id = "repair", title = "Repair Kit", max = 99, desc = "Repair 40 HP.",
                 apply = p => p.Heal(40f), offerIf = p => p.hp < p.maxHp - 5f },
-            new() { id = "wrecker", title = "Wrecker", max = 3, desc = "Wrecks burn 8s longer and hotter.",
-                apply = p => { p.wreckLifeBonus += 8f; p.wreckBurnBonus += 1f; } },
+            new() { id = "wrecker", title = "Wrecker", max = 3, desc = "Wrecks last longer and explode when smashed.",
+                apply = p => p.wreckLifeBonus += 8f },
         };
 
         public static List<UpgradeDef> Roll(PlayerCar p, int n)

@@ -64,7 +64,7 @@ namespace SmashyDawn
 
         void SpawnOne(CarKind kind, Vector3 pos, float f, float t)
         {
-            EnemyCar.Spawn(kind, pos, 1f + 0.3f * f, Mathf.FloorToInt(t / 150f));
+            EnemyCar.Spawn(GameManager.I.content.Enemy(kind), pos, 1f + 0.3f * f, Mathf.FloorToInt(t / 150f));
         }
 
         bool FindSpot(Vector3 center, Vector2 dir, out Vector3 p)

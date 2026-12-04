@@ -1,11 +1,10 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace SmashyDawn
 {
     // Art bible
     // Style: flat-shaded low-poly cars on a navy night parking lot; anything dangerous or valuable glows.
-    // Palette: the fields below. Every colour in the game comes from here.
+    // Palette: the fields below. The content builder makes materials from these; UI and lighting read them directly.
     // Mood: cold blue night under sodium lamps, slowly warming to an orange dawn as the run ends.
     public static class Palette
     {
@@ -58,23 +57,5 @@ namespace SmashyDawn
         public static readonly Color UiBarBg = new Color(0f, 0f, 0f, 0.55f);
         public static readonly Color Hp = H("#FF4D5E");
         public static readonly Color Xp = Scrap;
-
-        // Runtime material cache, one material per colour so the SRP batcher still works.
-        static readonly Dictionary<(Color, bool), Material> cache = new();
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetCache() => cache.Clear();
-
-        public static Material Mat(Color c, bool emissive = false)
-        {
-            if (cache.TryGetValue((c, emissive), out var m) && m) return m;
-            var gm = GameManager.I;
-            var src = emissive ? gm.litEmissiveMaterial : gm.litMaterial;
-            m = new Material(src) { name = "rt_" + ColorUtility.ToHtmlStringRGB(c) + (emissive ? "_e" : "") };
-            m.SetColor("_BaseColor", c);
-            if (emissive) m.SetColor("_EmissionColor", c * 2.2f);
-            cache[(c, emissive)] = m;
-            return m;
-        }
     }
 }

@@ -16,51 +16,30 @@ namespace SmashyDawn
 
         public CarKind kind;
         public CarBody body;
-        public int hp;
-        public int money;
-        public int scrap;
+        [Header("Stats")]
+        public int baseHp = 2;
+        public int money = 2;
+        public int scrap = 1;
+
+        [System.NonSerialized] public int hp;
         public bool Dead { get; private set; }
 
-        float burnAcc;
         float aimSide;
 
-        public static EnemyCar Spawn(CarKind kind, Vector3 pos, float speedMul, int bonusHp)
+        public static EnemyCar Spawn(EnemyCar prefab, Vector3 pos, float speedMul, int bonusHp)
         {
-            var go = new GameObject(kind.ToString());
-            go.transform.position = pos;
+            var rot = Quaternion.identity;
             var player = GameManager.I.Player;
             if (player)
             {
                 var to = player.transform.position - pos; to.y = 0;
-                if (to.sqrMagnitude > 0.1f) go.transform.rotation = Quaternion.LookRotation(to);
+                if (to.sqrMagnitude > 0.1f) rot = Quaternion.LookRotation(to);
             }
-            go.AddComponent<Rigidbody>();
-            var body = go.AddComponent<CarBody>();
-            var size = CarVisual.Build(go.transform, kind);
-            var e = go.AddComponent<EnemyCar>();
-            e.kind = kind; e.body = body;
-            switch (kind)
-            {
-                case CarKind.Van:
-                    body.Setup(3.5f, size);
-                    body.maxSpeed = 12.5f; body.accel = 14f; body.turnRate = 95f; body.grip = 3.5f;
-                    e.hp = 5; e.money = 6; e.scrap = 3;
-                    break;
-                case CarKind.Interceptor:
-                    body.Setup(1.2f, size);
-                    body.maxSpeed = 21f; body.accel = 24f; body.turnRate = 165f; body.grip = 2.8f;
-                    e.hp = 2; e.money = 4; e.scrap = 2;
-                    break;
-                default:
-                    body.Setup(1.4f, size);
-                    body.maxSpeed = 15.5f; body.accel = 18f; body.turnRate = 140f; body.grip = 2.0f;
-                    e.hp = 2; e.money = 2; e.scrap = 1;
-                    break;
-            }
-            body.speedMul = speedMul * Random.Range(0.92f, 1.06f);
-            e.hp += bonusHp;
+            var e = Instantiate(prefab, pos, rot);
+            e.body.speedMul = speedMul * Random.Range(0.92f, 1.06f);
+            e.hp = e.baseHp + bonusHp;
             e.aimSide = Random.Range(-1f, 1f);
-            body.rb.linearVelocity = go.transform.forward * body.maxSpeed * 0.6f;
+            e.body.rb.linearVelocity = e.transform.forward * e.body.maxSpeed * 0.6f;
             Alive.Add(e);
             return e;
         }
@@ -112,23 +91,14 @@ namespace SmashyDawn
                 return;
             }
 
-            bool hazard = c.collider.GetComponentInParent<EnemyCar>() || c.collider.GetComponentInParent<Hazard>();
+            // only live cars and solid structures (buildings, walls) cause crash damage; small props just break
+            var other = c.collider.GetComponentInParent<EnemyCar>();
+            bool hazard = (other && !other.Dead) || c.collider.GetComponentInParent<Hazard>();
             if (hazard && closing > CrashLow)
             {
                 Fx.Sparks(at, closing > CrashHigh ? 22 : 10);
                 body.Stun(closing > CrashHigh ? 0.9f : 0.5f);
                 Damage(closing > CrashHigh ? 2 : 1, true);
-            }
-        }
-
-        void OnCollisionStay(Collision c)
-        {
-            if (Dead) return;
-            var w = c.collider.GetComponentInParent<Wreck>();
-            if (w && w.Burning)
-            {
-                burnAcc += Time.fixedDeltaTime * w.burnDps;
-                if (burnAcc >= 1f) { burnAcc -= 1f; Damage(1, true); }
             }
         }
 
@@ -146,12 +116,9 @@ namespace SmashyDawn
             var gm = GameManager.I;
             gm.OnEnemyKilled(this, crash);
             var p = gm.Player;
-            float life = 20f + (p ? p.wreckLifeBonus : 0f);
-            float dps = 1f + (p ? p.wreckBurnBonus : 0f);
-            gameObject.AddComponent<Wreck>().Init(life, dps);
+            float life = 12f + (p ? p.wreckLifeBonus : 0f);
+            GetComponent<Wreck>().Begin(life);
         }
     }
 
-    // Marker for things enemies crash into: walls, barriers, poles.
-    public class Hazard : MonoBehaviour { }
 }

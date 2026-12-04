@@ -23,13 +23,11 @@ namespace SmashyDawn
         public float comboWindow = 2.5f;
 
         [Header("Day / night")]
-        public float dayLength = 400f;
-        [Range(0f, 1f)] public float startPhase = 0.75f;
+        public float dayLength = 300f;
+        [Range(0f, 1f)] public float startPhase = 0.25f;
 
         [Header("Scene refs")]
-        public Material litMaterial;
-        public Material litEmissiveMaterial;
-        public Material particleMaterial;
+        public GameContent content;
         public Light sun;
         public Camera cam;
         public CinemachineCamera vcam;
@@ -76,7 +74,7 @@ namespace SmashyDawn
 
         void Start()
         {
-            Player = PlayerCar.Spawn(playerStart);
+            Player = PlayerCar.Spawn(content.player, playerStart);
             if (vcam) vcam.Follow = Player.lookAhead;
             UpdateAtmosphere();
         }
@@ -102,8 +100,7 @@ namespace SmashyDawn
         }
 
         // Day/night cycle. Phase 0 = midnight, 0.25 = sunrise, 0.5 = noon, 0.75 = sunset.
-        // Defaults: a 400s day starting at sunset, so a 10:00 run goes dusk, night, dawn, day, dusk, night
-        // and ends exactly at the final dawn.
+        // Defaults: a 300s day starting at sunrise, so a 10:00 run gets two full day/night cycles and ends at dawn.
         public float Phase => Mathf.Repeat(startPhase + RunTime / dayLength, 1f);
         public float Daylight { get; private set; }
 

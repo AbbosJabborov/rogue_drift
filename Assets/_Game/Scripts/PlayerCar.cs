@@ -10,12 +10,11 @@ namespace SmashyDawn
         public CarBody body;
         public float maxHp = 100f;
         public float hp = 100f;
-        public float hitDamage = 34f;
-        public float invulnTime = 1f;
+        public float hitDamage = 25f;
+        public float invulnTime = 1.5f;
         public int ramDamage = 1;
         public float magnetRadius = 8f;
         public float wreckLifeBonus;
-        public float wreckBurnBonus;
 
         public Transform lookAhead;
         public readonly Dictionary<string, int> upgrades = new();
@@ -34,37 +33,25 @@ namespace SmashyDawn
         float invuln;
         float steerInput;
         float oilT, hornT, mineT;
-        Transform visual;
-        Light headlight;
+        [SerializeField] Transform visual;
+        [SerializeField] Light headlight;
         readonly List<(MeshRenderer, Material)> liveMats = new();
 
         public int Level(string id) => upgrades.TryGetValue(id, out var l) ? l : 0;
 
-        public static PlayerCar Spawn(Vector3 pos)
+        public static PlayerCar Spawn(PlayerCar prefab, Vector3 pos)
         {
-            var go = new GameObject("Player");
-            go.transform.position = pos;
-            go.AddComponent<Rigidbody>();
-            var body = go.AddComponent<CarBody>();
-            var size = CarVisual.Build(go.transform, CarKind.Player);
-            body.Setup(1.4f, size);
-            body.maxSpeed = 22f; body.accel = 34f; body.turnRate = 165f; body.grip = 4.2f;
-            var p = go.AddComponent<PlayerCar>();
-            p.body = body;
-            p.visual = go.transform.Find("Visual");
+            var p = Instantiate(prefab, pos, Quaternion.identity);
+            p.name = "Player";
             p.lookAhead = new GameObject("CameraTarget").transform;
             p.lookAhead.position = pos;
-
-            var lgo = new GameObject("Headlight");
-            lgo.transform.SetParent(go.transform, false);
-            lgo.transform.localPosition = new Vector3(0, 2.2f, 1.2f);
-            lgo.transform.localRotation = Quaternion.Euler(28f, 0, 0);
-            p.headlight = lgo.AddComponent<Light>();
-            p.headlight.type = LightType.Spot;
-            p.headlight.color = Palette.Headlight;
-            p.headlight.range = 26f; p.headlight.spotAngle = 70f; p.headlight.intensity = 60f;
-            p.headlight.shadows = LightShadows.None;
             return p;
+        }
+
+        void Awake()
+        {
+            if (!body) body = GetComponent<CarBody>();
+            hp = maxHp;
         }
 
         void Update()
@@ -148,7 +135,7 @@ namespace SmashyDawn
             Dead = true;
             visual.gameObject.SetActive(true);
             liveMats.Clear();
-            foreach (var r in visual.GetComponentsInChildren<MeshRenderer>()) { liveMats.Add((r, r.sharedMaterial)); r.sharedMaterial = Palette.Mat(Palette.Wreck); }
+            foreach (var r in visual.GetComponentsInChildren<MeshRenderer>()) { liveMats.Add((r, r.sharedMaterial)); r.sharedMaterial = GameManager.I.content.wreckMaterial; }
             headlight.enabled = false;
             Fx.Explosion(transform.position, 6f);
             GameManager.I.Shake(2.5f);
@@ -180,7 +167,7 @@ namespace SmashyDawn
             if (oil > 0 && (oilT -= dt) <= 0f)
             {
                 oilT = Mathf.Max(1.5f, 4.5f - 0.7f * (oil - 1));
-                OilSlick.Drop(transform.position - transform.forward * 3.5f, 2.6f + 0.5f * oil);
+                OilSlick.Drop(GameManager.I.content.oilSlick, transform.position - transform.forward * 3.5f, 2.6f + 0.5f * oil);
             }
             int horn = Level("horn");
             if (horn > 0 && (hornT -= dt) <= 0f)
@@ -192,13 +179,13 @@ namespace SmashyDawn
             if (mines > 0 && (mineT -= dt) <= 0f)
             {
                 mineT = Mathf.Max(1.6f, 5f - 0.8f * (mines - 1));
-                Mine.Drop(transform.position - transform.forward * 3.5f);
+                Mine.Drop(GameManager.I.content.mine, transform.position - transform.forward * 3.5f);
             }
         }
 
         void HornBlast(float radius)
         {
-            Fx.Ring(transform.position, radius, Palette.Horn);
+            Fx.Ring(transform.position, radius);
             foreach (var e in EnemyCar.Alive.ToArray())
             {
                 var d = e.transform.position - transform.position; d.y = 0f;

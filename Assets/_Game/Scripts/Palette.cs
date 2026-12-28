@@ -54,6 +54,7 @@ namespace SmashyDawn
         public static readonly Color UiDim = H("#9AA3C0");
         public static readonly Color UiPanel = new Color(0.04f, 0.05f, 0.1f, 0.88f);
         public static readonly Color UiCard = H("#1B2140");
+        public static readonly Color UiAccent = H("#FF7A3D");
         public static readonly Color UiBarBg = new Color(0f, 0f, 0f, 0.55f);
         public static readonly Color Hp = H("#FF4D5E");
         public static readonly Color Xp = Scrap;

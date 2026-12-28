@@ -7,6 +7,13 @@ namespace SmashyDawn
     // The player's car: always drives forward. Hold the left or right half of the screen (or A/D, arrows) to turn.
     public class PlayerCar : MonoBehaviour
     {
+        [Header("Garage card")]
+        public string displayName = "Pocket Rocket";
+        public string perk = "All-rounder";
+        [Range(1, 5)] public int speedStars = 3, handlingStars = 3, armorStars = 3, weightStars = 3;
+        public string startUpgrade;   // upgrade id the car starts a run with, empty for none
+
+        [Header("Car")]
         public CarBody body;
         public float maxHp = 100f;
         public float hp = 100f;
@@ -31,8 +38,9 @@ namespace SmashyDawn
 
         public bool Dead { get; private set; }
         float invuln;
+        float showYaw = 205f;   // garage turntable angle, unwinds to 0 when the run starts
         float steerInput;
-        float oilT, hornT, mineT;
+        float oilT = 2f, hornT, mineT;   // first slick waits until the car has left the garage
         [SerializeField] Transform visual;
         [SerializeField] Light headlight;
         readonly List<(MeshRenderer, Material)> liveMats = new();
@@ -52,11 +60,19 @@ namespace SmashyDawn
         {
             if (!body) body = GetComponent<CarBody>();
             hp = maxHp;
+            if (!string.IsNullOrEmpty(startUpgrade)) upgrades[startUpgrade] = 1;
         }
 
         void Update()
         {
             var gm = GameManager.I;
+            if (gm.State == RunState.Ready)
+            {
+                showYaw += 32f * Time.deltaTime;
+                visual.localRotation = Quaternion.Euler(0f, showYaw, 0f);
+                return;
+            }
+            showYaw = Mathf.MoveTowardsAngle(showYaw, 0f, 540f * Time.deltaTime);
             ReadInput();
 
             Vector3 ahead = transform.position + body.Velocity * 0.35f;
@@ -98,7 +114,7 @@ namespace SmashyDawn
             float rate = steerInput == 0f ? steerFall : steerRise;
             Steer = Mathf.MoveTowards(Steer, steerInput, rate * Time.deltaTime);
             if (visual && !Dead)
-                visual.localRotation = Quaternion.Euler(0f, Steer * 4f, -Steer * leanDegrees * Mathf.Clamp01(body.Speed / 15f));
+                visual.localRotation = Quaternion.Euler(0f, showYaw + Steer * 4f, -Steer * leanDegrees * Mathf.Clamp01(body.Speed / 15f));
         }
 
         void FixedUpdate()

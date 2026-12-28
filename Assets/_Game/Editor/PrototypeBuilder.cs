@@ -94,7 +94,8 @@ namespace SmashyDawn.EditorTools
 
             // cars
             var carPhys = PhysMat();
-            content.player = Car("Player", CarKind.Player, carPhys, fire).GetComponent<PlayerCar>();
+            var starter = Car("Player", CarKind.Player, carPhys, fire).GetComponent<PlayerCar>();
+            if (content.cars.Count == 0) content.cars.Add(starter);
             content.chaser = Car("Chaser", CarKind.Chaser, carPhys, fire).GetComponent<EnemyCar>();
             content.van = Car("Van", CarKind.Van, carPhys, fire).GetComponent<EnemyCar>();
             content.interceptor = Car("Interceptor", CarKind.Interceptor, carPhys, fire).GetComponent<EnemyCar>();

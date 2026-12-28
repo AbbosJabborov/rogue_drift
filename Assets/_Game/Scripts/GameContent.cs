@@ -15,7 +15,7 @@ namespace SmashyDawn
     public class GameContent : ScriptableObject
     {
         [Header("Cars")]
-        public PlayerCar player;
+        public List<PlayerCar> cars = new();   // garage line-up, first is the starter
         public EnemyCar chaser;
         public EnemyCar van;
         public EnemyCar interceptor;

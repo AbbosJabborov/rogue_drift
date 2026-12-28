@@ -31,6 +31,7 @@ namespace SmashyDawn
         public Light sun;
         public Camera cam;
         public CinemachineCamera vcam;
+        public CinemachineCamera garageCam;   // live until the run starts, then blends to vcam
         public CinemachineImpulseSource impulse;
         public Vector3 playerStart = Vector3.zero;
 
@@ -74,9 +75,30 @@ namespace SmashyDawn
 
         void Start()
         {
-            Player = PlayerCar.Spawn(content.player, playerStart);
-            if (vcam) vcam.Follow = Player.lookAhead;
+            SpawnCar();
             UpdateAtmosphere();
+        }
+
+        public int CarIndex
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetInt("car", 0), 0, content.cars.Count - 1);
+            private set => PlayerPrefs.SetInt("car", value);
+        }
+
+        // Garage: step through the line-up.
+        public void SelectCar(int step)
+        {
+            if (State != RunState.Ready) return;
+            CarIndex = (CarIndex + step + content.cars.Count) % content.cars.Count;
+            Destroy(Player.lookAhead.gameObject);
+            Destroy(Player.gameObject);
+            SpawnCar();
+        }
+
+        void SpawnCar()
+        {
+            Player = PlayerCar.Spawn(content.cars[CarIndex], playerStart);
+            if (vcam) vcam.Follow = Player.lookAhead;
         }
 
         void Update()
@@ -130,6 +152,7 @@ namespace SmashyDawn
         public void StartRun()
         {
             if (State != RunState.Ready) return;
+            if (garageCam) garageCam.gameObject.SetActive(false);
             Set(RunState.Running);
         }
 

@@ -7,6 +7,8 @@ namespace SmashyDawn
     // Drives the HUD canvas authored in the scene (Game > HUD). Layout lives in the scene; this only updates values.
     public class Hud : MonoBehaviour
     {
+        public GameObject runHud;   // bars, timer and money, hidden in the garage
+
         [Header("Bars")]
         public Image hpFill;
         public Image xpFill;
@@ -22,11 +24,22 @@ namespace SmashyDawn
         public GameObject levelPanel;
         public GameObject endPanel;
 
+        [Header("Garage")]
+        public Text carName;
+        public Text carPerk;
+        public Image[] statFills;    // speed, handling, armor, weight
+        public Image[] carPips;
+        public Button prevCar;
+        public Button nextCar;
+        public Button driveButton;
+
         [Header("Level-up cards")]
         public Button[] cardButtons;
         public Text[] cardTitles;
         public Text[] cardDescs;
         public Text[] cardTags;
+        public Image[] cardIcons;
+        public Sprite[] upgradeIcons;   // named after upgrade ids
 
         [Header("End screen")]
         public Text endTitle;
@@ -42,6 +55,7 @@ namespace SmashyDawn
 
         RectTransform root;
         float comboFlash;
+        float cardsIn;
 
         void Start()
         {
@@ -54,6 +68,9 @@ namespace SmashyDawn
                 int idx = i;
                 cardButtons[i].onClick.AddListener(() => GameManager.I.ChooseUpgrade(idx));
             }
+            prevCar.onClick.AddListener(() => SelectCar(-1));
+            nextCar.onClick.AddListener(() => SelectCar(1));
+            driveButton.onClick.AddListener(() => GameManager.I.StartRun());
             restartButton.onClick.AddListener(() => GameManager.I.Restart());
             reviveButton.onClick.AddListener(() => GameManager.I.Revive());
             OnState(gm.State);
@@ -64,13 +81,33 @@ namespace SmashyDawn
             if (GameManager.I) GameManager.I.StateChanged -= OnState;
         }
 
+        void SelectCar(int step)
+        {
+            GameManager.I.SelectCar(step);
+            ShowCar();
+        }
+
+        void ShowCar()
+        {
+            var gm = GameManager.I;
+            var p = gm.content.cars[gm.CarIndex];
+            carName.text = p.displayName.ToUpper();
+            carPerk.text = p.perk.ToUpper();
+            var stars = new[] { p.speedStars, p.handlingStars, p.armorStars, p.weightStars };
+            for (int i = 0; i < statFills.Length; i++) statFills[i].fillAmount = stars[i] / 5f;
+            for (int i = 0; i < carPips.Length; i++) carPips[i].color = i == gm.CarIndex ? Palette.UiAccent : Palette.UiBarBg;
+        }
+
         void OnState(RunState s)
         {
             var gm = GameManager.I;
+            runHud.SetActive(s != RunState.Ready);
+            if (s == RunState.Ready) ShowCar();
             startPanel.SetActive(s == RunState.Ready);
             levelPanel.SetActive(s == RunState.LevelUp);
             endPanel.SetActive(s == RunState.Won || s == RunState.Lost);
 
+            cardsIn = 0f;
             if (s == RunState.LevelUp)
                 for (int i = 0; i < cardButtons.Length; i++)
                 {
@@ -78,7 +115,8 @@ namespace SmashyDawn
                     cardButtons[i].gameObject.SetActive(on);
                     if (!on) continue;
                     var u = gm.Offer[i];
-                    cardTitles[i].text = u.title;
+                    cardTitles[i].text = u.title.ToUpper();
+                    cardIcons[i].sprite = System.Array.Find(upgradeIcons, x => x.name == u.id);
                     cardDescs[i].text = u.desc;
                     cardTags[i].text = Upgrades.LevelLabel(gm.Player, u);
                 }
@@ -102,12 +140,13 @@ namespace SmashyDawn
             var p = gm.Player;
             if (!p) return;
 
-            if (gm.State == RunState.Ready && PressedThisFrame()) gm.StartRun();
+            if (gm.State == RunState.Ready) GarageKeys(gm);
+            if (gm.State == RunState.LevelUp) SlideCards();
             if ((gm.State == RunState.Won || gm.State == RunState.Lost) && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) gm.Restart();
 
             hpFill.fillAmount = p.hp / p.maxHp;
             xpFill.fillAmount = gm.Xp / gm.XpToNext;
-            lvText.text = "LV " + gm.Level;
+            lvText.text = gm.Level.ToString();
             timerText.text = Clock(Mathf.Max(0f, gm.dawnTime - gm.RunTime));
             moneyText.text = "$" + Mathf.RoundToInt(gm.KillMoney);
 
@@ -157,14 +196,25 @@ namespace SmashyDawn
             for (int i = used; i < arrows.Length; i++) arrows[i].gameObject.SetActive(false);
         }
 
-        static bool PressedThisFrame()
+        void GarageKeys(GameManager gm)
         {
-            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame) return true;
-            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) return true;
             var kb = Keyboard.current;
-            return kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame ||
-                                  kb.aKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame ||
-                                  kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame);
+            if (kb == null) return;
+            if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame) SelectCar(-1);
+            if (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame) SelectCar(1);
+            if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) gm.StartRun();
+        }
+
+        // Cards slide in one after another (unscaled: the game is paused).
+        void SlideCards()
+        {
+            cardsIn += Time.unscaledDeltaTime;
+            for (int i = 0; i < cardButtons.Length; i++)
+            {
+                float k = 1f - Mathf.Clamp01((cardsIn - i * 0.07f) / 0.22f);
+                var rt = (RectTransform)cardButtons[i].transform;
+                rt.anchoredPosition = new Vector2(-1100f * k * k * k, rt.anchoredPosition.y);
+            }
         }
 
         static string Clock(float s)

@@ -12,7 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a1a94a546521f41cb9ddceaff0ac5188, type: 3}
   m_Name: Content
   m_EditorClassIdentifier: Assembly-CSharp::SmashyDawn.GameContent
-  player: {fileID: 8877464500844733114, guid: b89c31bca396e4402a3f713f2da678d2, type: 3}
+  cars:
+  - {fileID: 8877464500844733114, guid: b89c31bca396e4402a3f713f2da678d2, type: 3}
+  - {fileID: 256827616410641428, guid: ca1ff914129914d5e961a02eaa9c3d59, type: 3}
+  - {fileID: 8963383105896047365, guid: 2ef1f17db2ff54428999e0b8ce40dc79, type: 3}
+  - {fileID: 2348087044251548191, guid: 224296c990851472bb384da1d451bc99, type: 3}
   chaser: {fileID: 8665565430704525235, guid: ba6145099b96d4dd1b1306726e2c2528, type: 3}
   van: {fileID: 4401195859090435525, guid: f7b8ecabc03e547c398812f01dc5146a, type: 3}
   interceptor: {fileID: 2813217061414618973, guid: 1a84cdd587e224f0a86f4b5b1f68608d, type: 3}
